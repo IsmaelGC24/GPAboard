@@ -9,7 +9,7 @@ export type Grade = { score: number; weight: number };
 export type SubjectStats = {
   /** Percentage of the course already graded (sum of weights). */
   evaluated: number;
-  /** Percentage still to be graded (100 - evaluated). */
+  /** Percentage still to be graded (100 - evaluated), never below 0 even if weights exceed 100. */
   pending: number;
   /** Points already secured toward the final grade: Σ score·weight / 100. */
   earned: number;
@@ -30,7 +30,7 @@ export function subjectStats(grades: Grade[]): SubjectStats {
 
   return {
     evaluated,
-    pending: 100 - evaluated,
+    pending: Math.max(0, 100 - evaluated),
     earned: weightedSum / 100,
     average: evaluated > 0 ? weightedSum / evaluated : null,
   };

@@ -44,6 +44,12 @@ describe("subjectStats", () => {
     expect(stats.average).toBeNull();
     expect(stats.pending).toBe(100);
   });
+
+  it("never reports negative pending when weights add up to more than 100", () => {
+    const stats = subjectStats([{ score: 4, weight: 60 }, { score: 4, weight: 50 }]);
+    expect(stats.evaluated).toBe(110);
+    expect(stats.pending).toBe(0);
+  });
 });
 
 describe("neededAverage", () => {
