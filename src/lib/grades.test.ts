@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { neededAverage, subjectStats, weightedAverage } from "./grades";
+import { neededAverage, PASS_GRADE, subjectStats, weightedAverage } from "./grades";
 
 // Real grades from your screenshots: { score, weight in % }
 const basesDeDatos = [
@@ -43,7 +43,7 @@ describe("neededAverage", () => {
   it("tells what you need on the remaining 50% to pass with 3.0", () => {
     const firstThree = basesDeDatos.slice(0, 3); // Quices, Entrega 3, Parcial 3
     const stats = subjectStats(firstThree);
-    expect(neededAverage(stats, 3)).toBeCloseTo(2.16, 2);
+    expect(neededAverage(stats, PASS_GRADE)).toBeCloseTo(2.16, 2);
   });
 });
 

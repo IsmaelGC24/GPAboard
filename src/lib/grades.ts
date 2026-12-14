@@ -1,5 +1,8 @@
 // Pure grade math for the Colombian 0–5 scale. No React, no database.
 
+/** Minimum final grade to pass a subject. */
+export const PASS_GRADE = 3;
+
 /** A single graded item: score on 0–5, weight as a percentage of the course. */
 export type Grade = { score: number; weight: number };
 
