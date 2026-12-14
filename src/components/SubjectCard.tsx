@@ -1,5 +1,9 @@
 import { neededAverage, PASS_GRADE, subjectStats, type SubjectStats } from "@/lib/grades";
-import type { SampleSubject } from "@/lib/sample-data";
+import type { NamedGrade, SampleSubject } from "@/lib/sample-data";
+import { GradeForm } from "./GradeForm";
+
+/** Tolerance for float sums like 33.3 + 33.3 + 33.4 that may land a hair above 100. */
+const EPSILON = 1e-9;
 
 /** Round first so values like 4.375 show as 4.38, then pad: 4 → "4.00". */
 function formatNumber(value: number, decimals = 2): string {
@@ -40,9 +44,22 @@ const toneClasses: Record<Status["tone"], string> = {
   neutral: "bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
 };
 
-export function SubjectCard({ subject }: { subject: SampleSubject }) {
+type Props = {
+  subject: SampleSubject;
+  onAddGrade: (grade: Omit<NamedGrade, "id">) => void;
+  onRemoveGrade: (gradeId: string) => void;
+};
+
+export function SubjectCard({ subject, onAddGrade, onRemoveGrade }: Props) {
   const stats = subjectStats(subject.grades);
-  const status = statusFor(stats);
+  const overWeight = stats.evaluated > 100 + EPSILON;
+  // Over 100% the "finished" message would be misleading, so the warning replaces it.
+  const status: Status = overWeight
+    ? {
+        text: `Los porcentajes suman ${formatNumber(stats.evaluated, 0)}%, más del 100%. Revisa las notas.`,
+        tone: "bad",
+      }
+    : statusFor(stats);
 
   const rows = [
     { label: "Promedio actual", value: stats.average === null ? "—" : formatNumber(stats.average) },
@@ -76,9 +93,9 @@ export function SubjectCard({ subject }: { subject: SampleSubject }) {
         role="img"
         aria-label={`${formatNumber(stats.evaluated, 0)}% evaluado`}
       >
-        {subject.grades.map((grade, i) => (
+        {subject.grades.map((grade) => (
           <div
-            key={i}
+            key={grade.id}
             title={`Nota ${formatNumber(grade.score)} · ${formatNumber(grade.weight, 0)}%`}
             style={{ width: `${grade.weight}%` }}
             className={`h-full border-r border-white last:border-r-0 dark:border-zinc-900 ${
@@ -88,7 +105,37 @@ export function SubjectCard({ subject }: { subject: SampleSubject }) {
         ))}
       </div>
 
-      <p className={`rounded-lg px-3 py-2 text-sm ${toneClasses[status.tone]}`}>{status.text}</p>
+      <p
+        role={overWeight ? "alert" : undefined}
+        className={`rounded-lg px-3 py-2 text-sm ${toneClasses[status.tone]}`}
+      >
+        {status.text}
+      </p>
+
+      {subject.grades.length > 0 && (
+        <ul className="flex flex-col divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
+          {subject.grades.map((grade) => (
+            <li key={grade.id} className="flex items-center gap-2 py-1">
+              <span className="flex-1 truncate">{grade.name}</span>
+              <span className="font-mono">{formatNumber(grade.score)}</span>
+              <span className="w-12 text-right font-mono text-zinc-500 dark:text-zinc-400">
+                {formatNumber(grade.weight, 0)}%
+              </span>
+              <button
+                type="button"
+                onClick={() => onRemoveGrade(grade.id)}
+                aria-label={`Eliminar ${grade.name}`}
+                title="Eliminar"
+                className="rounded px-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950 dark:hover:text-red-300"
+              >
+                ✕
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <GradeForm defaultName={`Nota ${subject.grades.length + 1}`} onAdd={onAddGrade} />
     </article>
   );
 }

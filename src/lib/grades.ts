@@ -47,6 +47,32 @@ export function neededAverage(stats: SubjectStats, target: number): number | nul
 }
 
 /**
+ * Parses user input, accepting a decimal comma ("4,5") or point ("4.5").
+ * Strict: the whole text must be a number, so "4,5abc" and "4,5,6" give null.
+ */
+export function parseNumber(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^-?\d+([.,]\d+)?$/.test(trimmed)) return null;
+  return Number(trimmed.replace(",", "."));
+}
+
+/** Discriminated union: check `ok` and TypeScript knows which fields exist. */
+export type GradeValidation = { ok: true; grade: Grade } | { ok: false; error: string };
+
+/** Validates raw form text. The score is checked first, so its error wins. */
+export function validateGrade(input: { score: string; weight: string }): GradeValidation {
+  const score = parseNumber(input.score);
+  if (score === null || score < 0 || score > 5) {
+    return { ok: false, error: "La nota debe estar entre 0 y 5." };
+  }
+  const weight = parseNumber(input.weight);
+  if (weight === null || weight <= 0 || weight > 100) {
+    return { ok: false, error: "El porcentaje debe ser mayor que 0 y como máximo 100." };
+  }
+  return { ok: true, grade: { score, weight } };
+}
+
+/**
  * Credit-weighted average across subjects, using each subject's current average.
  * Subjects with no grades are ignored. Returns null if no subject has grades.
  */
